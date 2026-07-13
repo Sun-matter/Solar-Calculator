@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar Calculator — Inter-Row Spacing Tool</title>
+<meta name="description" content="Free solar panel inter-row spacing calculator for flat roof and ground mount installations. Accounts for winter solstice sun angle, latitude, azimuth, and tilt. Interactive 3D visualization with real shadow casting.">
+<meta name="theme-color" content="#04070F">
+
+<!-- Favicon (inline SVG sun icon, no external file needed) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Crect width='17' height='17' rx='4' fill='%23F5A623'/%3E%3Ccircle cx='8.5' cy='8.5' r='3.2' fill='%233a2405'/%3E%3Cline x1='8.5' y1='0.5' x2='8.5' y2='2.8' stroke='%233a2405' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='8.5' y1='14.2' x2='8.5' y2='16.5' stroke='%233a2405' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='0.5' y1='8.5' x2='2.8' y2='8.5' stroke='%233a2405' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='14.2' y1='8.5' x2='16.5' y2='8.5' stroke='%233a2405' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='2.4' y1='2.4' x2='4.1' y2='4.1' stroke='%233a2405' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='12.9' y1='12.9' x2='14.6' y2='14.6' stroke='%233a2405' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='2.4' y1='14.6' x2='4.1' y2='12.9' stroke='%233a2405' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='12.9' y1='4.1' x2='14.6' y2='2.4' stroke='%233a2405' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E">
+
+<!-- Open Graph / social sharing preview -->
+<meta property="og:title" content="Solar Calculator — Inter-Row Spacing Tool">
+<meta property="og:description" content="Calculate minimum inter-row spacing for solar panels — flat roof and ground mount — with interactive 3D visualization.">
+<meta property="og:type" content="website">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#04070F;--surface:#0C1424;--surface2:#0A111E;--card:#131F36;--border:#1E3057;
+  --bh:#2C4575;--gold:#F5A623;--gold2:#FFD37E;--blue:#3B82F6;--green:#10B981;
+  --text:#C8D8EC;--muted:#5A7499;--hi:#EDF4FF;
+  --warn-bg:rgba(239,68,68,.09);--warn-border:rgba(239,68,68,.25);--warn-text:#FCA5A5;
+  --font:'Space Grotesk',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Fira Code',monospace;
+}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;line-height:1.5;position:relative}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(1100px 600px at 12% -8%, rgba(59,130,246,.09), transparent 60%),
+    radial-gradient(900px 500px at 105% 15%, rgba(245,166,35,.05), transparent 55%),
+    radial-gradient(1200px 800px at 50% 115%, rgba(37,99,235,.06), transparent 60%);
+}
+main,header{position:relative;z-index:1}
+header{display:flex;align-items:center;gap:14px;padding:15px 28px;border-bottom:1px solid rgba(30,48,87,.7);background:rgba(4,7,15,.82);backdrop-filter:blur(12px);position:sticky;top:0;z-index:50}
+.lm{width:34px;height:34px;background:linear-gradient(135deg,#FFC756,#F59E0B 60%,#D97706);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 18px rgba(245,166,35,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.lm svg{width:18px;height:18px}
+header h1{font-size:1.08rem;font-weight:700;color:var(--hi);letter-spacing:-.02em}
+header h1 span{background:linear-gradient(90deg,#F5A623,#FFD37E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hsub{font-size:.71rem;color:var(--muted);font-family:var(--mono);margin-left:14px;letter-spacing:.04em}
+.rpt-btn{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:linear-gradient(180deg,#1A2949,#131F36);color:var(--hi);font-family:var(--font);font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s;box-shadow:0 1px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(120,160,230,.12);margin-left:auto}
+.rpt-btn:hover{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,166,35,.12)}
+.rpt-btn svg{width:14px;height:14px;flex-shrink:0}
+main{padding:22px 28px;max-width:1460px;margin:0 auto}
+.ctrl{display:flex;align-items:center;margin-bottom:18px}
+.tg{display:flex;gap:3px;background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--border);border-radius:10px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.tb{padding:7px 20px;border:none;border-radius:7px;background:transparent;color:var(--muted);font-family:var(--font);font-size:.83rem;font-weight:600;cursor:pointer;transition:all .16s}
+.tb.active{background:linear-gradient(180deg,#1A2949,#131F36);color:var(--hi);border:1px solid var(--bh);box-shadow:0 1px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(120,160,230,.12)}
+.grid{display:grid;grid-template-columns:256px 1fr 262px;gap:16px;margin-bottom:16px}
+.ip,.dp,.mp{background:linear-gradient(180deg,#0D1526 0%,#0A111F 100%);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(120,160,230,.06)}
+.ip{padding:18px;display:flex;flex-direction:column;gap:15px}
+.stitle{font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.8rem;font-weight:500;color:var(--text);display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.hint{font-size:.7rem;color:var(--muted);font-weight:400}
+.irow{display:flex;align-items:center;gap:6px}
+input[type=number]{flex:1;min-width:0;background:rgba(19,31,54,.85);border:1px solid var(--border);border-radius:7px;color:var(--hi);font-family:var(--mono);font-size:.88rem;padding:7px 11px;outline:none;transition:border-color .2s, box-shadow .2s;-moz-appearance:textfield}
+input[type=number]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.14)}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+.utag{font-size:.75rem;color:var(--muted);font-family:var(--mono);min-width:20px}
+select.usel{background:rgba(19,31,54,.85);border:1px solid var(--border);border-radius:7px;color:var(--hi);font-family:var(--mono);font-size:.78rem;padding:6px 6px;outline:none;cursor:pointer;transition:border-color .2s}
+select.usel:focus{border-color:var(--blue)}
+.hr{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent)}
+.mi{display:none;flex-direction:column;gap:12px}
+.mi.vis{display:flex}
+.az-hint{font-size:.71rem;color:var(--blue);font-family:var(--mono);padding-top:3px;min-height:1em;transition:color .2s}
+.az-hint.optimal{color:var(--green)}
+.az-hint.off{color:var(--gold)}
+.az-hint.wrong{color:var(--warn-text)}
+.az-warn{display:none;font-size:.75rem;color:var(--warn-text);background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:7px;padding:7px 10px;margin-top:3px;line-height:1.45}
+.fblock{background:rgba(19,31,54,.6);border:1px solid var(--border);border-radius:8px;padding:11px 14px}
+.ftitle{font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.ftext{font-family:var(--mono);font-size:.74rem;line-height:1.95;color:#93C5FD}
+.ftext .v{color:var(--gold)}.ftext .c{color:var(--muted)}
+.warn{display:none;background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:8px;padding:8px 12px;font-size:.77rem;color:var(--warn-text);line-height:1.5}
+/* 3D */
+.dp{overflow:hidden;display:flex;flex-direction:column;min-height:500px}
+.dh{padding:10px 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:.74rem;color:var(--muted);flex-shrink:0;gap:10px;background:rgba(10,17,31,.5)}
+.vbtns{display:flex;gap:3px;background:rgba(19,31,54,.8);border:1px solid var(--border);border-radius:8px;padding:2px}
+.vb{padding:4px 13px;border:none;border-radius:6px;background:transparent;color:var(--muted);font-family:var(--font);font-size:.72rem;font-weight:600;cursor:pointer;transition:all .12s}
+.vb.active{background:linear-gradient(180deg,#1A2949,#131F36);color:var(--hi);box-shadow:inset 0 1px 0 rgba(120,160,230,.12)}
+#three-wrap{flex:1;position:relative;min-height:420px}
+#three-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#three-canvas:active{cursor:grabbing}
+.drag-hint{position:absolute;bottom:10px;left:12px;font-size:.68rem;color:rgba(140,165,200,.65);font-family:var(--mono);pointer-events:none;z-index:2;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+/* MAP */
+.mp{overflow:hidden;display:flex;flex-direction:column}
+.mp-header{padding:10px 15px;border-bottom:1px solid var(--border);font-size:.75rem;color:var(--muted);font-weight:500;flex-shrink:0;display:flex;align-items:center;gap:6px;background:rgba(10,17,31,.5)}
+.mp-search{padding:10px 12px;border-bottom:1px solid var(--border);position:relative;flex-shrink:0}
+.mp-search input{width:100%;background:rgba(19,31,54,.85);border:1px solid var(--border);border-radius:7px;color:var(--hi);font-family:var(--font);font-size:.82rem;padding:7px 32px 7px 10px;outline:none;transition:border-color .2s, box-shadow .2s}
+.mp-search input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.14)}
+.mp-search input::placeholder{color:var(--muted)}
+.mp-search-icon{position:absolute;right:22px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none}
+.sr-list{position:absolute;left:12px;right:12px;top:100%;margin-top:-1px;background:var(--card);border:1px solid var(--bh);border-radius:0 0 9px 9px;z-index:100;display:none;max-height:180px;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.sr-item{padding:8px 12px;font-size:.79rem;cursor:pointer;border-bottom:1px solid var(--border);transition:background .12s;color:var(--text)}
+.sr-item:last-child{border-bottom:none}
+.sr-item:hover{background:var(--surface)}
+.sr-item.sr-empty{color:var(--muted);cursor:default}
+#leaflet-map{flex:1;min-height:210px;z-index:1}
+.leaflet-container{background:#0a1628 !important;font-family:var(--font)}
+.leaflet-tile-pane{filter:brightness(.85) saturate(.7) hue-rotate(192deg)}
+.leaflet-control-attribution{font-size:9px;opacity:.5}
+.leaflet-control-zoom a{background:var(--card) !important;color:var(--text) !important;border-color:var(--border) !important}
+.mp-coords{padding:7px 12px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.71rem;color:var(--muted);flex-shrink:0;min-height:28px}
+.mp-coords span{color:var(--blue)}
+.mp-note{padding:5px 12px 8px;font-size:.68rem;color:var(--muted);flex-shrink:0;line-height:1.4}
+/* RESULTS */
+.rrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin-bottom:16px}
+.rc{background:linear-gradient(180deg,#0E1728 0%,#0A111F 100%);border:1px solid var(--border);border-radius:12px;padding:13px 15px;position:relative;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(120,160,230,.05);transition:transform .15s, border-color .15s}
+.rc:hover{border-color:var(--bh)}
+.rc.prime{border-color:rgba(245,166,35,.4);background:linear-gradient(180deg,#141626 0%,#0C101E 100%)}
+.rc.prime::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#D97706,#F5A623,#FFD37E,#F5A623,#D97706)}
+.rl{font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.u4{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.u4-cell{display:flex;align-items:baseline;gap:3px}
+.u4-n{font-family:var(--mono);font-size:1.05rem;font-weight:500;color:var(--hi);line-height:1}
+.u4-u{font-family:var(--mono);font-size:.65rem;color:var(--muted)}
+.rc.prime .u4-n{color:var(--gold2)}
+.rv{font-family:var(--mono);font-size:1.4rem;font-weight:500;color:var(--hi);line-height:1}
+.rsub{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-top:4px}
+@media(max-width:1060px){.grid{grid-template-columns:256px 1fr;}.mp{grid-column:1/-1;flex-direction:row;max-height:200px}.mp-header,.mp-note{display:none}#leaflet-map{min-height:0}.mp-search{border-bottom:none;border-right:1px solid var(--border);width:240px;flex-shrink:0}.mp-coords{border-top:none;border-left:1px solid var(--border);align-self:flex-end}}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.mp{flex-direction:column;max-height:none}#leaflet-map{min-height:180px}.rrow{grid-template-columns:repeat(2,1fr)}.dp{min-height:400px}}
+@media(max-width:460px){.rrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="lm">
+    <svg viewBox="0 0 17 17" fill="none">
+      <circle cx="8.5" cy="8.5" r="3.2" fill="#3a2405"/>
+      <line x1="8.5" y1="0.5" x2="8.5" y2="2.8" stroke="#3a2405" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="8.5" y1="14.2" x2="8.5" y2="16.5" stroke="#3a2405" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="0.5" y1="8.5" x2="2.8" y2="8.5" stroke="#3a2405" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="14.2" y1="8.5" x2="16.5" y2="8.5" stroke="#3a2405" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="2.4" y1="2.4" x2="4.1" y2="4.1" stroke="#3a2405" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="12.9" y1="12.9" x2="14.6" y2="14.6" stroke="#3a2405" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="2.4" y1="14.6" x2="4.1" y2="12.9" stroke="#3a2405" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="12.9" y1="4.1" x2="14.6" y2="2.4" stroke="#3a2405" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <h1>Solar <span>Calculator</span></h1>
+  <span class="hsub">INTER-ROW SPACING · WINTER SOLSTICE · 3D</span>
+  <button class="rpt-btn" onclick="generateReport()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h9l5 5v15H6v-4"/><path d="M6 14H2v6h4"/><path d="M4 14v6"/><path d="M9 18h.01M12 18h.01M15 18h.01"/></svg>
+    Generate Report
+  </button>
+</header>
+
+<main>
+  <div class="ctrl">
+    <div class="tg">
+      <button class="tb active" onclick="setMode('flat')">Flat roof</button>
+      <button class="tb" onclick="setMode('ground')">Ground mount</button>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- INPUTS -->
+    <div class="ip">
+      <div>
+        <div class="stitle">Location</div>
+        <div class="field">
+          <label>Latitude <span class="hint">(+ North / − South)</span></label>
+          <div class="irow">
+            <input type="number" id="lat" value="45" min="-80" max="80" step="0.0001" oninput="calc()">
+            <span class="utag">°</span>
+          </div>
+        </div>
+      </div>
+      <div class="hr"></div>
+
+      <!-- FLAT ROOF -->
+      <div class="mi vis" id="flat-sec">
+        <div class="stitle">Flat roof</div>
+        <div class="field">
+          <label>Panel azimuth <span class="hint">(compass bearing)</span></label>
+          <div class="irow">
+            <input type="number" id="f-az" value="180" min="0" max="360" step="1" oninput="calc()">
+            <span class="utag">°</span>
+          </div>
+          <div class="az-hint optimal" id="f-az-hint">Optimal: 180° (due South)</div>
+          <div class="az-warn" id="f-az-warn"></div>
+        </div>
+        <div class="field">
+          <label>Panel tilt <span class="hint">(from horizontal)</span></label>
+          <div class="irow">
+            <input type="number" id="f-tilt" value="15" min="0" max="60" step="0.5" oninput="calc()">
+            <span class="utag">°</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Panel slant length</label>
+          <div class="irow">
+            <input type="number" id="f-len" value="2000" min="1" max="15000" step="1" oninput="calc()">
+            <select class="usel" id="f-len-unit" onchange="calc()">
+              <option value="mm" selected>mm</option>
+              <option value="in">in</option>
+              <option value="m">m</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Panel width <span class="hint">(visual only)</span></label>
+          <div class="irow">
+            <input type="number" id="f-pw" value="1134" min="1" max="5000" step="1" oninput="calc()">
+            <select class="usel" id="f-pw-unit" onchange="calc()">
+              <option value="mm" selected>mm</option>
+              <option value="in">in</option>
+              <option value="m">m</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- GROUND MOUNT -->
+      <div class="mi" id="ground-sec">
+        <div class="stitle">Ground mount</div>
+        <div class="field">
+          <label>Panels stacked per row <span class="hint">(in tilt direction)</span></label>
+          <div class="irow">
+            <input type="number" id="g-stack" value="2" min="1" max="12" step="1" oninput="calc()">
+            <span class="utag">panels</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Rows per array <span class="hint">(for array depth calc)</span></label>
+          <div class="irow">
+            <input type="number" id="g-rows" value="2" min="1" max="20" step="1" oninput="calc()">
+            <span class="utag">rows</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Front edge clearance <span class="hint">(off ground)</span></label>
+          <div class="irow">
+            <input type="number" id="g-h" value="500" min="1" max="5000" step="1" oninput="calc()">
+            <select class="usel" id="g-h-unit" onchange="calc()">
+              <option value="mm" selected>mm</option>
+              <option value="in">in</option>
+              <option value="m">m</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Mid-clamp gap <span class="hint">(between all panels)</span></label>
+          <div class="irow">
+            <input type="number" id="g-clamp" value="0.8" min="0.1" max="50" step="0.1" oninput="calc()">
+            <select class="usel" id="g-clamp-unit" onchange="calc()">
+              <option value="in" selected>in</option>
+              <option value="mm">mm</option>
+              <option value="m">m</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Panel azimuth <span class="hint">(compass bearing)</span></label>
+          <div class="irow">
+            <input type="number" id="g-az" value="180" min="0" max="360" step="1" oninput="calc()">
+            <span class="utag">°</span>
+          </div>
+          <div class="az-hint optimal" id="g-az-hint">Optimal: 180° (due South)</div>
+          <div class="az-warn" id="g-az-warn"></div>
+        </div>
+        <div class="field">
+          <label>Panel tilt <span class="hint">(from horizontal)</span></label>
+          <div class="irow">
+            <input type="number" id="g-tilt" value="25" min="0" max="60" step="0.5" oninput="calc()">
+            <span class="utag">°</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Panel slant length</label>
+          <div class="irow">
+            <input type="number" id="g-len" value="2000" min="1" max="15000" step="1" oninput="calc()">
+            <select class="usel" id="g-len-unit" onchange="calc()">
+              <option value="mm" selected>mm</option>
+              <option value="in">in</option>
+              <option value="m">m</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Panel width <span class="hint">(across the row)</span></label>
+          <div class="irow">
+            <input type="number" id="g-pw" value="1134" min="1" max="5000" step="1" oninput="calc()">
+            <select class="usel" id="g-pw-unit" onchange="calc()">
+              <option value="mm" selected>mm</option>
+              <option value="in">in</option>
+              <option value="m">m</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Panels wide per row <span class="hint">(east–west count)</span></label>
+          <div class="irow">
+            <input type="number" id="g-wide" value="4" min="1" max="40" step="1" oninput="calc()">
+            <span class="utag">panels</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Number of arrays <span class="hint">(side by side)</span></label>
+          <div class="irow">
+            <input type="number" id="g-arrays" value="1" min="1" max="20" step="1" oninput="calc()">
+            <span class="utag">arrays</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Gap between arrays <span class="hint">(east–west walkway)</span></label>
+          <div class="irow">
+            <input type="number" id="g-agap" value="3" min="0" max="50" step="0.1" oninput="calc()">
+            <select class="usel" id="g-agap-unit" onchange="calc()">
+              <option value="m" selected>m</option>
+              <option value="mm">mm</option>
+              <option value="in">in</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="warn" id="warn"><span id="warn-txt"></span></div>
+
+      <div class="fblock">
+        <div class="ftitle">Formula — winter solstice noon</div>
+        <div class="ftext" id="formula">D = totalL × (cos β + sin β / tan α)<br><span class="c">α = 90° − |lat| − 23.45°</span></div>
+      </div>
+    </div>
+
+    <!-- 3D VIEWPORT -->
+    <div class="dp">
+      <div class="dh">
+        <span>3D view · winter solstice noon · <span style="color:var(--hi)">real shadow cast</span></span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span id="sun-lbl" style="color:#F5A623">&#9728; —</span>
+          <div class="vbtns">
+            <button class="vb active" onclick="setView('3d')">3D</button>
+            <button class="vb" onclick="setView('side')">Side</button>
+            <button class="vb" onclick="setView('top')">Top</button>
+          </div>
+        </div>
+      </div>
+      <div id="three-wrap">
+        <canvas id="three-canvas"></canvas>
+        <div class="drag-hint">drag to orbit · scroll to zoom</div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div class="mp">
+      <div class="mp-header">
+        <svg width="12" height="14" viewBox="0 0 12 14" fill="none"><path d="M6 0C3.24 0 1 2.24 1 5c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5zm0 6.5A1.5 1.5 0 1 1 6 3.5a1.5 1.5 0 0 1 0 3z" fill="#5A7499"/></svg>
+        Location — click map or search
+      </div>
+      <div class="mp-search" style="position:relative">
+        <input type="text" id="map-search" placeholder="Search address or city…" oninput="onMapSearch()" onkeydown="if(event.key==='Enter')doSearchNow()" autocomplete="off">
+        <span class="mp-search-icon">&#128269;</span>
+        <div class="sr-list" id="sr-list"></div>
+      </div>
+      <div id="leaflet-map"></div>
+      <div class="mp-coords" id="mp-coords"><span>45.0000° N</span> · click map to set precise location</div>
+      <div class="mp-note">&#169; <a href="https://openstreetmap.org" style="color:var(--muted)">OpenStreetMap</a> contributors · drag marker or click to set location</div>
+    </div>
+
+  </div>
+
+  <!-- RESULTS -->
+  <div class="rrow">
+    <div class="rc prime">
+      <div class="rl">Front to Front</div>
+      <div class="u4">
+        <div class="u4-cell"><span class="u4-n" id="sp-m">—</span><span class="u4-u">m</span></div>
+        <div class="u4-cell"><span class="u4-n" id="sp-ft">—</span><span class="u4-u">ft</span></div>
+        <div class="u4-cell"><span class="u4-n" id="sp-in">—</span><span class="u4-u">in</span></div>
+        <div class="u4-cell"><span class="u4-n" id="sp-mm">—</span><span class="u4-u">mm</span></div>
+      </div>
+      <div class="rsub" style="margin-top:6px">row-to-row · within array · repeats every row</div>
+    </div>
+    <div class="rc">
+      <div class="rl">End to Front</div>
+      <div class="u4">
+        <div class="u4-cell"><span class="u4-n" id="l2-m">—</span><span class="u4-u">m</span></div>
+        <div class="u4-cell"><span class="u4-n" id="l2-ft">—</span><span class="u4-u">ft</span></div>
+        <div class="u4-cell"><span class="u4-n" id="l2-in">—</span><span class="u4-u">in</span></div>
+        <div class="u4-cell"><span class="u4-n" id="l2-mm">—</span><span class="u4-u">mm</span></div>
+      </div>
+      <div class="rsub" style="margin-top:6px">clear gap · back of row to front of next</div>
+    </div>
+    <div class="rc">
+      <div class="rl">Panel top height</div>
+      <div class="u4">
+        <div class="u4-cell"><span class="u4-n" id="ph-m">—</span><span class="u4-u">m</span></div>
+        <div class="u4-cell"><span class="u4-n" id="ph-ft">—</span><span class="u4-u">ft</span></div>
+        <div class="u4-cell"><span class="u4-n" id="ph-in">—</span><span class="u4-u">in</span></div>
+        <div class="u4-cell"><span class="u4-n" id="ph-mm">—</span><span class="u4-u">mm</span></div>
+      </div>
+      <div class="rsub" style="margin-top:6px">vertical rise of the rack</div>
+    </div>
+    <div class="rc">
+      <div class="rl">Sun elevation · winter solstice</div>
+      <div class="rv" id="r-sun">—</div>
+      <div class="rsub">Solar noon</div>
+    </div>
+    <div class="rc">
+      <div class="rl">GCR</div>
+      <div class="rv" id="r-gcr">—</div>
+      <div class="rsub">Ground coverage ratio</div>
+    </div>
+    <div class="rc" id="rc-dep" style="display:none">
+      <div class="rl">Total ground depth</div>
+      <div class="u4">
+        <div class="u4-cell"><span class="u4-n" id="dep-m">—</span><span class="u4-u">m</span></div>
+        <div class="u4-cell"><span class="u4-n" id="dep-ft">—</span><span class="u4-u">ft</span></div>
+        <div class="u4-cell"><span class="u4-n" id="dep-in">—</span><span class="u4-u">in</span></div>
+        <div class="u4-cell"><span class="u4-n" id="dep-mm">—</span><span class="u4-u">mm</span></div>
+      </div>
+      <div class="rsub" style="margin-top:6px">north–south · front of row 1 → back of last row</div>
+    </div>
+    <div class="rc" id="rc-wid" style="display:none">
+      <div class="rl">Total ground width</div>
+      <div class="u4">
+        <div class="u4-cell"><span class="u4-n" id="wid-m">—</span><span class="u4-u">m</span></div>
+        <div class="u4-cell"><span class="u4-n" id="wid-ft">—</span><span class="u4-u">ft</span></div>
+        <div class="u4-cell"><span class="u4-n" id="wid-in">—</span><span class="u4-u">in</span></div>
+        <div class="u4-cell"><span class="u4-n" id="wid-mm">—</span><span class="u4-u">mm</span></div>
+      </div>
+      <div class="rsub" style="margin-top:6px">east–west · all arrays incl. gaps</div>
+    </div>
+    <div class="rc" id="rc-str" style="display:none">
+      <div class="rl">Top of rack above ground</div>
+      <div class="u4">
+        <div class="u4-cell"><span class="u4-n" id="str-m">—</span><span class="u4-u">m</span></div>
+        <div class="u4-cell"><span class="u4-n" id="str-ft">—</span><span class="u4-u">ft</span></div>
+        <div class="u4-cell"><span class="u4-n" id="str-in">—</span><span class="u4-u">in</span></div>
+        <div class="u4-cell"><span class="u4-n" id="str-mm">—</span><span class="u4-u">mm</span></div>
+      </div>
+      <div class="rsub" style="margin-top:6px">clearance + rack rise · check local height limits</div>
+    </div>
+  </div>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script>
+const DEG = Math.PI / 180;
+let mode = 'flat';
+
+// ═══════════ HELPERS ═══════════
+const gv = id => parseFloat(document.getElementById(id).value) || 0;
+function getLenM(inputId, unitId) {
+  const val = gv(inputId), unit = document.getElementById(unitId).value;
+  return unit === 'mm' ? val / 1000 : unit === 'in' ? val * 0.0254 : val;
+}
+function setM(pfx, val) {
+  const set = (id, txt) => { const e = document.getElementById(id); if(e) e.textContent = txt; };
+  set(pfx+'-m',  val.toFixed(2));
+  set(pfx+'-ft', (val * 3.28084).toFixed(2));
+  set(pfx+'-in', (val * 39.3701).toFixed(1));
+  set(pfx+'-mm', Math.round(val * 1000).toString());
+}
+function naM(pfx) { ['m','ft','in','mm'].forEach(u => { const e = document.getElementById(pfx+'-'+u); if(e) e.textContent='N/A'; }); }
+
+// ═══════════ AZIMUTH HINTS ═══════════
+function updateAzHints() {
+  const lat = gv('lat'), isSH = lat < 0;
+  const optAz = isSH ? 0 : 180;
+  const optLbl = isSH ? '0° / 360° (due North)' : '180° (due South)';
+  ['f','g'].forEach(pfx => {
+    const hintEl = document.getElementById(pfx+'-az-hint');
+    const warnEl = document.getElementById(pfx+'-az-warn');
+    if (!hintEl) return;
+    const az = gv(pfx+'-az');
+    let azOff = Math.abs(az - optAz); if (azOff > 180) azOff = 360 - azOff;
+    const cosC = Math.max(0, Math.cos(azOff * DEG));
+    const wrong = azOff > 90, subopt = azOff > 20 && azOff <= 90;
+    if (azOff < 1) { hintEl.textContent = `Optimal: ${optLbl}`; hintEl.className = 'az-hint optimal'; }
+    else if (wrong) { hintEl.textContent = `${az}° is ${azOff.toFixed(0)}° from optimal — facing away from sun`; hintEl.className = 'az-hint wrong'; }
+    else { hintEl.textContent = `Optimal: ${optLbl} · ${azOff.toFixed(0)}° off · correction ×${cosC.toFixed(2)}`; hintEl.className = subopt ? 'az-hint off' : 'az-hint optimal'; }
+    if (warnEl) {
+      if (wrong) { warnEl.style.display = 'block'; warnEl.textContent = `⚠ ${az}° points ${isSH?'south':'north'} — panels face away from the sun. Inter-row shading formula doesn't apply.`; }
+      else warnEl.style.display = 'none';
+    }
+  });
+}
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.tg .tb').forEach((b,i)=>b.classList.toggle('active',(i===0&&m==='flat')||(i===1&&m==='ground')));
+  document.getElementById('flat-sec').classList.toggle('vis', m==='flat');
+  document.getElementById('ground-sec').classList.toggle('vis', m==='ground');
+  ['rc-dep','rc-wid','rc-str'].forEach(id => document.getElementById(id).style.display = m==='ground' ? '' : 'none');
+  calc();
+}
+
+// ═══════════ MAIN CALC ═══════════
+let lastParams = null;
+
+function calc() {
+  updateAzHints();
+  const lat   = gv('lat');
+  const alpha = 90 - Math.abs(lat) - 23.45;
+  const aRad  = alpha * DEG;
+  const isG   = mode === 'ground';
+  const L     = isG ? getLenM('g-len','g-len-unit') : getLenM('f-len','f-len-unit');
+  const beta  = isG ? gv('g-tilt') : gv('f-tilt');
+  const bRad  = beta * DEG;
+  const az    = isG ? gv('g-az') : gv('f-az');
+  const rows  = isG ? Math.max(1, gv('g-rows')) : 2;
+  const clampM = isG ? getLenM('g-clamp','g-clamp-unit') : 0.02032;
+  const mH     = isG ? getLenM('g-h','g-h-unit') : 0;
+  const pStack = isG ? Math.max(1, gv('g-stack')) : 1;
+  const totalL = pStack * L + (pStack - 1) * clampM;
+
+  // Width / arrays
+  const pW     = isG ? getLenM('g-pw','g-pw-unit') : getLenM('f-pw','f-pw-unit');
+  const nWide  = isG ? Math.max(1, gv('g-wide')) : 4;
+  const nArr   = isG ? Math.max(1, gv('g-arrays')) : 1;
+  const aGap   = isG ? getLenM('g-agap','g-agap-unit') : 3;
+  const rowW   = nWide * pW + (nWide - 1) * clampM;
+  const totalW = nArr * rowW + (nArr - 1) * aGap;
+
+  const optAz = lat >= 0 ? 180 : 0;
+  let azOff = Math.abs(az - optAz); if (azOff > 180) azOff = 360 - azOff;
+  const azC = Math.max(0, Math.cos(azOff * DEG));
+
+  const pH = totalL * Math.sin(bRad);
+  const pD = totalL * Math.cos(bRad);
+
+  const wEl = document.getElementById('warn');
+  if (alpha <= 0) {
+    wEl.style.display = 'block';
+    document.getElementById('warn-txt').textContent = `Sun below horizon at ${Math.abs(lat).toFixed(1)}°${lat>=0?'N':'S'} on winter solstice noon. Spacing formula doesn't apply.`;
+  } else if (alpha < 8) {
+    wEl.style.display = 'block';
+    document.getElementById('warn-txt').textContent = `Very low sun angle (${alpha.toFixed(1)}°) — calculated spacing will be very large.`;
+  } else wEl.style.display = 'none';
+
+  document.getElementById('sun-lbl').textContent = `\u2600 \u03b1 = ${alpha>0?alpha.toFixed(1)+'\u00b0':'below horizon'}`;
+  document.getElementById('r-sun').textContent = alpha>0?alpha.toFixed(1)+'\u00b0':'N/A';
+  setM('ph', pH);
+
+  if (alpha <= 0) {
+    ['sp','l2','dep','wid','str'].forEach(p=>naM(p));
+    document.getElementById('r-gcr').textContent = 'N/A';
+    lastParams = {L,totalL,pStack,clampM,beta,bRad,mH,rows,pH,pD,lat,alpha,az,azOff,azC,spacing:pD*2,effSh:pD,valid:false,isG,pW,nWide,nArr,aGap,rowW,totalW};
+    rebuild3D();
+    return;
+  }
+
+  const effSh = (pH / Math.tan(aRad)) * azC;
+  const spacing = pD + effSh;
+  const gcr = pD / spacing;
+
+  setM('sp', spacing);
+  setM('l2', effSh);
+  document.getElementById('r-gcr').textContent = (gcr*100).toFixed(1)+'%';
+  if (isG) {
+    setM('dep', (rows-1)*spacing + pD);
+    setM('wid', totalW);
+    setM('str', mH + pH);
+  }
+
+  const clampIn = (clampM/0.0254).toFixed(2), clampMm = (clampM*1000).toFixed(2);
+  const stackNote = pStack > 1 ? `<br><span class="c">${pStack} panels × ${L.toFixed(3)}m + ${pStack-1} × ${clampIn} in (${clampMm} mm) = </span><span class="v">totalL = ${totalL.toFixed(3)}m</span>` : '';
+  document.getElementById('formula').innerHTML =
+    `D = totalL \u00d7 (cos \u03b2 + sin \u03b2 / tan \u03b1)${azOff>1?' \u00d7 cos(\u0394az)':''}<br>`+
+    `<span class="c">\u03b1 = 90\u00b0 \u2212 ${Math.abs(lat).toFixed(2)}\u00b0 \u2212 23.45\u00b0 = </span><span class="v">${alpha.toFixed(2)}\u00b0</span>`+
+    stackNote+
+    `<br>D = ${totalL.toFixed(3)} \u00d7 (${Math.cos(bRad).toFixed(3)} + ${Math.sin(bRad).toFixed(3)} / ${Math.tan(aRad).toFixed(3)})<br>`+
+    `<span class="v">D = ${spacing.toFixed(3)} m</span>`+
+    (azOff>1?`<br><span class="c">\u0394az = ${azOff.toFixed(1)}\u00b0 \u2192 \u00d7${azC.toFixed(3)}</span>`:'');
+
+  lastParams = {L,totalL,pStack,clampM,beta,bRad,mH,rows,pH,pD,lat,alpha,az,azOff,azC,spacing,effSh,valid:true,isG,pW,nWide,nArr,aGap,rowW,totalW};
+  rebuild3D();
+}
+
+// ═══════════ THREE.JS ═══════════
+// Coords: +X = East, +Z = South, +Y = Up. North = −Z.
+let renderer, scene, camera, arrGroup, sunLight, sunMesh, sunGlow;
+let camTheta = 0.62, camPhi = 1.12, camDist = 18, camTarget = new THREE.Vector3(0,0.5,0);
+let dragging = false, lastX = 0, lastY = 0;
+
+function init3D() {
+  const canvas = document.getElementById('three-canvas');
+  renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x0d1730, 60, 150);
+
+  camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500);
+  updateCam();
+
+  // Sky dome — hand-painted gradient with warm horizon
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(170, 32, 24),
+    new THREE.MeshBasicMaterial({map:makeSkyTexture(), side:THREE.BackSide, fog:false})
+  );
+  scene.add(sky);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0x8aa4cc, 0.32));
+  scene.add(new THREE.HemisphereLight(0x2a4a80, 0x1a1208, 0.55));
+  sunLight = new THREE.DirectionalLight(0xffdca0, 1.5);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.bias = -0.0004;
+  scene.add(sunLight);
+  scene.add(sunLight.target);
+  // subtle cool fill from opposite side
+  const fill = new THREE.DirectionalLight(0x4a6aa8, 0.22);
+  fill.position.set(-20, 14, -24);
+  scene.add(fill);
+
+  // Ground with vignette
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(95, 56),
+    new THREE.MeshStandardMaterial({map:makeGroundTexture(), roughness:1, metalness:0})
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Stars
+  const starGeo = new THREE.BufferGeometry();
+  const starPos = [], starSize = [];
+  for (let i=0;i<380;i++){
+    const th = Math.random()*Math.PI*2, ph = Math.random()*Math.PI*0.40;
+    const r = 158;
+    starPos.push(r*Math.sin(ph)*Math.cos(th), r*Math.cos(ph)+5, r*Math.sin(ph)*Math.sin(th));
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({color:0xbdd0ee, size:0.5, sizeAttenuation:true, transparent:true, opacity:0.8, fog:false})));
+
+  // Sun
+  sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1.7, 24, 24), new THREE.MeshBasicMaterial({color:0xffd97a, fog:false}));
+  scene.add(sunMesh);
+  sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({map:makeGlowTexture(), color:0xffb340, transparent:true, opacity:0.9, depthWrite:false, fog:false}));
+  sunGlow.scale.set(15,15,1);
+  scene.add(sunGlow);
+
+  arrGroup = new THREE.Group();
+  scene.add(arrGroup);
+
+  // Controls
+  canvas.addEventListener('mousedown', e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;});
+  window.addEventListener('mouseup', ()=>dragging=false);
+  window.addEventListener('mousemove', e=>{
+    if(!dragging)return;
+    camTheta -= (e.clientX-lastX)*0.006;
+    camPhi   = Math.max(0.12, Math.min(1.52, camPhi - (e.clientY-lastY)*0.005));
+    lastX=e.clientX; lastY=e.clientY;
+    updateCam();
+  });
+  canvas.addEventListener('wheel', e=>{
+    e.preventDefault();
+    camDist = Math.max(5, Math.min(110, camDist * (1 + Math.sign(e.deltaY)*0.09)));
+    updateCam();
+  }, {passive:false});
+  let tX=0,tY=0,tDist=0;
+  canvas.addEventListener('touchstart', e=>{
+    if(e.touches.length===1){tX=e.touches[0].clientX;tY=e.touches[0].clientY;}
+    else if(e.touches.length===2){tDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}
+  },{passive:true});
+  canvas.addEventListener('touchmove', e=>{
+    if(e.touches.length===1){
+      camTheta -= (e.touches[0].clientX-tX)*0.007;
+      camPhi = Math.max(0.12, Math.min(1.52, camPhi-(e.touches[0].clientY-tY)*0.006));
+      tX=e.touches[0].clientX;tY=e.touches[0].clientY;updateCam();
+    } else if(e.touches.length===2){
+      const nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+      camDist=Math.max(5,Math.min(110,camDist*(tDist/nd)));tDist=nd;updateCam();
+    }
+  },{passive:true});
+
+  const wrap = document.getElementById('three-wrap');
+  const ro = new ResizeObserver(()=>{
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  });
+  ro.observe(wrap);
+
+  animate();
+}
+
+function updateCam() {
+  camera.position.set(
+    camTarget.x + camDist*Math.sin(camPhi)*Math.sin(camTheta),
+    camTarget.y + camDist*Math.cos(camPhi),
+    camTarget.z + camDist*Math.sin(camPhi)*Math.cos(camTheta)
+  );
+  camera.lookAt(camTarget);
+}
+
+function setView(v) {
+  document.querySelectorAll('.vb').forEach(b=>b.classList.toggle('active', b.textContent.toLowerCase()===v || (v==='3d'&&b.textContent==='3D')));
+  if (v==='3d')   { camTheta=0.62; camPhi=1.12; }
+  if (v==='side') { camTheta=Math.PI/2; camPhi=1.35; }
+  if (v==='top')  { camTheta=0.001; camPhi=0.13; }
+  updateCam();
+}
+
+function animate() { requestAnimationFrame(animate); renderer.render(scene, camera); }
+
+// ── Textures ──
+function makeSkyTexture() {
+  const c = document.createElement('canvas'); c.width=64; c.height=512;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0,0,0,512);
+  g.addColorStop(0.00,'#03040c');
+  g.addColorStop(0.32,'#070d22');
+  g.addColorStop(0.52,'#0c1733');
+  g.addColorStop(0.62,'#14234a');
+  g.addColorStop(0.685,'#2a3a66');
+  g.addColorStop(0.715,'#5a4a58');
+  g.addColorStop(0.735,'#8a5a3c');
+  g.addColorStop(0.75,'#3a2a20');
+  g.addColorStop(1.00,'#0a0806');
+  x.fillStyle=g; x.fillRect(0,0,64,512);
+  const t = new THREE.CanvasTexture(c);
+  return t;
+}
+function makeGroundTexture() {
+  const c = document.createElement('canvas'); c.width=c.height=1024;
+  const x = c.getContext('2d');
+  x.fillStyle='#1a2712'; x.fillRect(0,0,1024,1024);
+  for(let i=0;i<9000;i++){
+    x.fillStyle=`rgba(${28+Math.random()*38|0},${46+Math.random()*44|0},${16+Math.random()*24|0},${0.22+Math.random()*0.5})`;
+    x.fillRect(Math.random()*1024, Math.random()*1024, 2+Math.random()*4, 2+Math.random()*4);
+  }
+  for(let i=0;i<650;i++){
+    x.fillStyle=`rgba(72,56,32,${0.10+Math.random()*0.20})`;
+    x.beginPath(); x.arc(Math.random()*1024, Math.random()*1024, 4+Math.random()*14, 0, 7); x.fill();
+  }
+  for(let i=0;i<180;i++){
+    x.strokeStyle=`rgba(60,90,40,${0.15+Math.random()*0.25})`; x.lineWidth=1;
+    const gx=Math.random()*1024, gy=Math.random()*1024;
+    x.beginPath(); x.moveTo(gx,gy); x.lineTo(gx+(Math.random()-0.5)*8, gy-4-Math.random()*7); x.stroke();
+  }
+  // vignette
+  const vg = x.createRadialGradient(512,512,300,512,512,720);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(2,4,2,.55)');
+  x.fillStyle=vg; x.fillRect(0,0,1024,1024);
+  const t = new THREE.CanvasTexture(c);
+  return t;
+}
+function makePanelTexture() {
+  const c = document.createElement('canvas'); c.width=256; c.height=512;
+  const x = c.getContext('2d');
+  const grad = x.createLinearGradient(0,0,256,512);
+  grad.addColorStop(0,'#133e82'); grad.addColorStop(.5,'#0d2e63'); grad.addColorStop(1,'#123a7a');
+  x.fillStyle=grad; x.fillRect(0,0,256,512);
+  const cw=6, ch=8;
+  x.strokeStyle='rgba(125,175,255,.36)'; x.lineWidth=1.6;
+  for(let i=1;i<cw;i++){x.beginPath();x.moveTo(i*256/cw,0);x.lineTo(i*256/cw,512);x.stroke();}
+  for(let j=1;j<ch;j++){x.beginPath();x.moveTo(0,j*512/ch);x.lineTo(256,j*512/ch);x.stroke();}
+  x.strokeStyle='rgba(200,220,255,.15)'; x.lineWidth=.7;
+  for(let i=0;i<cw;i++){for(let k=1;k<3;k++){const px=i*256/cw+k*256/cw/3;x.beginPath();x.moveTo(px,0);x.lineTo(px,512);x.stroke();}}
+  const sh = x.createLinearGradient(0,0,256,190);
+  sh.addColorStop(0,'rgba(190,220,255,.18)'); sh.addColorStop(1,'rgba(190,220,255,0)');
+  x.fillStyle=sh; x.fillRect(0,0,256,190);
+  return new THREE.CanvasTexture(c);
+}
+function makeGlowTexture() {
+  const c = document.createElement('canvas'); c.width=c.height=128;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(64,64,2,64,64,64);
+  g.addColorStop(0,'rgba(255,215,130,1)'); g.addColorStop(.3,'rgba(255,175,65,.55)'); g.addColorStop(1,'rgba(255,150,40,0)');
+  x.fillStyle=g; x.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+function makeTextSprite(text, color='#EDF4FF', bg='rgba(8,16,34,.93)', fontPx=34) {
+  const pad = 18;
+  const c0 = document.createElement('canvas');
+  const m = c0.getContext('2d');
+  m.font = `500 ${fontPx}px "JetBrains Mono", monospace`;
+  const w = m.measureText(text).width + pad*2;
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w); c.height = fontPx + pad*1.2;
+  const x = c.getContext('2d');
+  x.fillStyle = bg;
+  roundRect(x, 0, 0, c.width, c.height, 10); x.fill();
+  x.strokeStyle = 'rgba(70,105,165,.75)'; x.lineWidth=2;
+  roundRect(x, 1, 1, c.width-2, c.height-2, 9); x.stroke();
+  x.font = `500 ${fontPx}px "JetBrains Mono", monospace`;
+  x.fillStyle = color;
+  x.textBaseline = 'middle';
+  x.fillText(text, pad, c.height/2 + 1);
+  const t = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthTest:false}));
+  const sc = 0.011;
+  sp.scale.set(c.width*sc, c.height*sc, 1);
+  sp.renderOrder = 10;
+  return sp;
+}
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+
+function dimLine(group, x1,z1, x2,z2, y, colorHex, label) {
+  const col = new THREE.Color(colorHex);
+  const mat = new THREE.LineBasicMaterial({color:col});
+  group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1,y,z1), new THREE.Vector3(x2,y,z2)]), mat));
+  const dir = new THREE.Vector3(x2-x1,0,z2-z1).normalize();
+  const perp = new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar(0.16);
+  [[x1,z1],[x2,z2]].forEach(([px,pz])=>{
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(px+perp.x,y,pz+perp.z), new THREE.Vector3(px-perp.x,y,pz-perp.z)
+    ]), mat));
+  });
+  const coneG = new THREE.ConeGeometry(0.09, 0.3, 8);
+  const coneM = new THREE.MeshBasicMaterial({color:col});
+  const c1 = new THREE.Mesh(coneG, coneM);
+  c1.position.set(x1+dir.x*0.15, y, z1+dir.z*0.15);
+  c1.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().negate());
+  group.add(c1);
+  const c2 = new THREE.Mesh(coneG, coneM);
+  c2.position.set(x2-dir.x*0.15, y, z2-dir.z*0.15);
+  c2.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+  group.add(c2);
+  if (label) {
+    const sp = makeTextSprite(label, '#'+col.getHexString());
+    sp.position.set((x1+x2)/2, y+0.55, (z1+z2)/2);
+    group.add(sp);
+  }
+}
+
+function rebuild3D() {
+  if (!arrGroup || !lastParams) return;
+  const p = lastParams;
+  while (arrGroup.children.length) arrGroup.remove(arrGroup.children.pop());
+  scene.children.filter(o=>o.userData && o.userData.compass).forEach(o=>scene.remove(o));
+
+  const {L,totalL,pStack,clampM,bRad,mH,rows,pH,pD,lat,alpha,az,azOff,spacing,effSh,valid,isG,pW,nWide,nArr,aGap,rowW,totalW} = p;
+  const rowsShow = Math.min(rows, 5);
+  const arrShow  = Math.min(nArr, 2);
+  const isSH = lat < 0;
+
+  const panelW = pW, gapW = clampM;
+  const rackW = rowW;
+  const shownW = arrShow*rackW + (arrShow-1)*aGap;
+
+  const totalDepth = (rowsShow-1)*spacing + pD;
+  const zFront = totalDepth/2;
+
+  const rotY = (180 - az) * DEG;
+  arrGroup.rotation.y = rotY;
+
+  const panelTex = makePanelTexture();
+  const panelMat = new THREE.MeshStandardMaterial({map:panelTex, roughness:.32, metalness:.5});
+  const postMat  = new THREE.MeshStandardMaterial({color:0x5a6474, roughness:.6, metalness:.6});
+  const railMat  = new THREE.MeshStandardMaterial({color:0x3d4757, roughness:.55, metalness:.65});
+  const clampMat = new THREE.MeshStandardMaterial({color:0x2a3040, roughness:.7, metalness:.4});
+  const panelThk = 0.045;
+
+  if (!isG) {
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(shownW+4, 0.28, totalDepth+4),
+      new THREE.MeshStandardMaterial({color:0x2a3444, roughness:.9})
+    );
+    slab.position.set(0, 0.001, zFront - totalDepth/2);
+    slab.geometry.translate(0, -0.14, 0);
+    slab.receiveShadow = true;
+    arrGroup.add(slab);
+  }
+
+  for (let aI = 0; aI < arrShow; aI++) {
+    const aG = new THREE.Group();
+    aG.position.x = -shownW/2 + rackW/2 + aI*(rackW+aGap);
+    arrGroup.add(aG);
+
+    for (let r = 0; r < rowsShow; r++) {
+      const rowZ = zFront - r * spacing;
+      const rowG = new THREE.Group();
+
+      const rack = new THREE.Group();
+      rack.position.set(0, mH, rowZ);
+      rack.rotation.x = bRad;
+
+      for (let s = 0; s < pStack; s++) {
+        const sStart = s * (L + clampM);
+        for (let wI = 0; wI < nWide; wI++) {
+          const wStart = -rackW/2 + wI*(panelW+gapW);
+          const pm = new THREE.Mesh(new THREE.BoxGeometry(panelW, panelThk, L), panelMat);
+          pm.position.set(wStart + panelW/2, panelThk/2 + 0.02, -(sStart + L/2));
+          pm.castShadow = true; pm.receiveShadow = true;
+          rack.add(pm);
+          const el = new THREE.LineSegments(new THREE.EdgesGeometry(pm.geometry), new THREE.LineBasicMaterial({color:0x9fb4d8, transparent:true, opacity:.5}));
+          el.position.copy(pm.position);
+          rack.add(el);
+        }
+        if (s < pStack-1) {
+          const cs = new THREE.Mesh(new THREE.BoxGeometry(rackW, panelThk*0.85, clampM), clampMat);
+          cs.position.set(0, panelThk/2+0.02, -(sStart + L + clampM/2));
+          cs.castShadow = true;
+          rack.add(cs);
+        }
+      }
+      [-rackW*0.3, rackW*0.3].forEach(rx=>{
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, totalL+0.1), railMat);
+        rail.position.set(rx, -0.035, -(totalL/2));
+        rail.castShadow = true;
+        rack.add(rail);
+      });
+      rowG.add(rack);
+
+      if (isG) {
+        const backH = mH + pH;
+        [-rackW*0.42, 0, rackW*0.42].forEach(px=>{
+          const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,Math.max(mH,0.02),10), postMat);
+          fp.position.set(px, mH/2, rowZ);
+          fp.castShadow = true; rowG.add(fp);
+          const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,backH,10), postMat);
+          bp.position.set(px, backH/2, rowZ - pD);
+          bp.castShadow = true; rowG.add(bp);
+          [[px,rowZ],[px,rowZ-pD]].forEach(([fx,fz])=>{
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.17,0.08,10), new THREE.MeshStandardMaterial({color:0x777d88, roughness:.9}));
+            pad.position.set(fx, 0.04, fz);
+            pad.castShadow = true; rowG.add(pad);
+          });
+        });
+      } else {
+        [-rackW*0.42, 0, rackW*0.42].forEach(px=>{
+          const bp = new THREE.Mesh(new THREE.BoxGeometry(0.07, pH, 0.07), postMat);
+          bp.position.set(px, pH/2, rowZ - pD);
+          bp.castShadow = true; rowG.add(bp);
+        });
+      }
+      aG.add(rowG);
+    }
+  }
+
+  // Dimensions
+  if (valid && rowsShow >= 2) {
+    const y = 0.03;
+    const dimX = shownW/2 + 1.1;
+    dimLine(arrGroup, dimX, zFront, dimX, zFront - spacing, y, 0x6da2ff, `Front to Front: ${spacing.toFixed(2)}m`);
+    const dimX2 = shownW/2 + 0.45;
+    dimLine(arrGroup, dimX2, zFront - pD, dimX2, zFront - spacing, y, 0xf5a623, `End to Front: ${effSh.toFixed(2)}m`);
+    if (isG) {
+      const dimX3 = -shownW/2 - 1.1;
+      const fullDep = (rows-1)*spacing + pD;
+      const depLbl = rows > rowsShow ? `Ground depth (${rows} rows): ${fullDep.toFixed(2)}m` : `Ground depth: ${fullDep.toFixed(2)}m`;
+      dimLine(arrGroup, dimX3, zFront, dimX3, zFront - totalDepth, y, 0x5a7499, depLbl);
+    }
+    const topY = mH + pH;
+    const hx = -shownW/2 - 0.4, hz = zFront - pD;
+    arrGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(hx,0,hz), new THREE.Vector3(hx,topY,hz)
+    ]), new THREE.LineBasicMaterial({color:0x8fd0a8})));
+    const hsp = makeTextSprite(`Top: ${topY.toFixed(2)}m`, '#8fd0a8');
+    hsp.position.set(hx, topY + 0.4, hz);
+    arrGroup.add(hsp);
+  }
+
+  // Width dimension (front of arrays)
+  if (valid && isG) {
+    const y = 0.03;
+    const wz = zFront + 1.0;
+    const widLbl = nArr > arrShow ? `Total width (${nArr} arrays): ${totalW.toFixed(2)}m` : `Total width: ${totalW.toFixed(2)}m`;
+    dimLine(arrGroup, -shownW/2, wz, shownW/2, wz, y, 0x8fb8e8, widLbl);
+    if (nArr > arrShow) {
+      const sp = makeTextSprite(`+${nArr-arrShow} more arrays →`, '#5A7499', 'rgba(8,16,34,.8)', 28);
+      sp.position.set(shownW/2 + 1.4, 0.45, zFront - totalDepth/2);
+      arrGroup.add(sp);
+    }
+  }
+
+  // Row + array labels
+  const ax0 = -shownW/2 + rackW/2;
+  for (let r = 0; r < rowsShow; r++) {
+    const sp = makeTextSprite(`Row ${r+1}`, '#9fb0c8', 'rgba(8,16,34,.75)', 28);
+    sp.position.set(ax0, 0.35, zFront - r*spacing + 0.55);
+    arrGroup.add(sp);
+  }
+  if (rows > rowsShow) {
+    const sp = makeTextSprite(`+${rows-rowsShow} more rows →`, '#5A7499', 'rgba(8,16,34,.75)', 28);
+    sp.position.set(ax0, 0.4, zFront - rowsShow*spacing + 0.4);
+    arrGroup.add(sp);
+  }
+  if (arrShow > 1) {
+    for (let aI = 0; aI < arrShow; aI++) {
+      const sp = makeTextSprite(`Array ${aI+1}`, '#7aa0d8', 'rgba(8,16,34,.8)', 30);
+      sp.position.set(-shownW/2 + rackW/2 + aI*(rackW+aGap), 0.85, zFront + 0.5);
+      arrGroup.add(sp);
+    }
+  }
+
+  // Sun
+  const ea = Math.max(alpha, 1) * DEG;
+  const sunZ = isSH ? -1 : 1;
+  const sunDist = 52;
+  const sy = Math.sin(ea)*sunDist, sz = sunZ*Math.cos(ea)*sunDist;
+  sunLight.position.set(0, sy, sz);
+  sunLight.target.position.set(0,0,0);
+  const shadowD = Math.max(16, Math.max(totalDepth, shownW)*1.3 + 8);
+  sunLight.shadow.camera.left = -shadowD; sunLight.shadow.camera.right = shadowD;
+  sunLight.shadow.camera.top = shadowD; sunLight.shadow.camera.bottom = -shadowD;
+  sunLight.shadow.camera.near = 1; sunLight.shadow.camera.far = 140;
+  sunLight.shadow.camera.updateProjectionMatrix();
+  sunLight.visible = alpha > 0;
+  sunMesh.position.set(0, sy, sz);
+  sunGlow.position.set(0, sy, sz);
+  sunMesh.visible = sunGlow.visible = alpha > 0;
+
+  // Compass
+  const compassR = Math.max(totalDepth, shownW)/2 + 5;
+  const nCone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.0, 10), new THREE.MeshBasicMaterial({color:0xf5a623}));
+  nCone.position.set(compassR, 0.5, -compassR);
+  nCone.rotation.x = -Math.PI/2;
+  nCone.userData = {compass:true};
+  scene.add(nCone);
+  const nLbl = makeTextSprite('N', '#f5a623', 'rgba(8,16,34,.85)', 32);
+  nLbl.position.set(compassR, 1.5, -compassR);
+  nLbl.userData = {compass:true};
+  scene.add(nLbl);
+
+  camTarget.set(0, Math.max(0.6, (mH+pH)/2), 0);
+  camDist = Math.max(10, Math.min(70, Math.max(totalDepth, shownW) * 1.4 + 8));
+  updateCam();
+}
+
+// ═══════════ MAP ═══════════
+let leafMap, leafMarker, searchTimer;
+function initMap() {
+  const startLat = gv('lat') || 45;
+  leafMap = L.map('leaflet-map', {zoomControl:true, attributionControl:true}).setView([startLat, -75], 7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'&copy; <a href="https://openstreetmap.org">OpenStreetMap</a>', maxZoom:19}).addTo(leafMap);
+  const icon = L.divIcon({className:'', html:`<div style="width:14px;height:14px;background:#F5A623;border:2px solid #fff;border-radius:50%;box-shadow:0 0 6px rgba(245,166,35,.6)"></div>`, iconSize:[14,14], iconAnchor:[7,7]});
+  leafMarker = L.marker([startLat,-75], {draggable:true, icon}).addTo(leafMap);
+  leafMarker.on('dragend', onMarkerMove);
+  leafMap.on('click', e => { leafMarker.setLatLng(e.latlng); onMarkerMove(); });
+}
+function onMarkerMove() {
+  const pos = leafMarker.getLatLng();
+  const lat = +pos.lat.toFixed(5), lon = +pos.lng.toFixed(5);
+  document.getElementById('lat').value = lat;
+  document.getElementById('mp-coords').innerHTML = `<span>${Math.abs(lat).toFixed(5)}° ${lat>=0?'N':'S'}</span> &middot; <span>${Math.abs(lon).toFixed(5)}° ${lon>=0?'E':'W'}</span>`;
+  calc();
+}
+function onMapSearch() {
+  clearTimeout(searchTimer);
+  const q = document.getElementById('map-search').value.trim();
+  if (q.length < 2) { hideSR(); return; }
+  searchTimer = setTimeout(() => doSearch(q), 550);
+}
+function doSearchNow() { clearTimeout(searchTimer); const q = document.getElementById('map-search').value.trim(); if (q.length >= 2) doSearch(q); }
+async function doSearch(q) {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=6&addressdetails=0`, {headers:{'Accept':'application/json'}});
+    showSR(await res.json());
+  } catch(e) { hideSR(); }
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showSR(results) {
+  const el = document.getElementById('sr-list');
+  if (!results.length) {
+    el.innerHTML = '<div class="sr-item sr-empty">No results found</div>';
+  } else {
+    el.innerHTML = '';
+    results.forEach(r => {
+      const lat = parseFloat(r.lat), lon = parseFloat(r.lon);
+      if (!isFinite(lat) || !isFinite(lon)) return; // reject malformed coords
+      const div = document.createElement('div');
+      div.className = 'sr-item';
+      div.textContent = String(r.display_name || '').split(',').slice(0,3).join(', '); // textContent = auto-escaped
+      div.addEventListener('click', () => selectResult(lat, lon));
+      el.appendChild(div);
+    });
+  }
+  el.style.display = 'block';
+}
+function hideSR() { document.getElementById('sr-list').style.display = 'none'; }
+function selectResult(lat, lon) {
+  lat = parseFloat(lat); lon = parseFloat(lon);
+  leafMap.setView([lat,lon], 13);
+  leafMarker.setLatLng([lat,lon]);
+  document.getElementById('lat').value = lat.toFixed(5);
+  document.getElementById('mp-coords').innerHTML = `<span>${Math.abs(lat).toFixed(5)}° ${lat>=0?'N':'S'}</span> &middot; <span>${Math.abs(lon).toFixed(5)}° ${lon>=0?'E':'W'}</span>`;
+  hideSR();
+  calc();
+}
+document.addEventListener('click', e => { if (!e.target.closest('.mp-search')) hideSR(); });
+
+// ═══════════ PDF / PRINT REPORT ═══════════
+function generateReport() {
+  if (!lastParams) return;
+  const p = lastParams;
+  const isG = p.isG;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString(undefined, {year:'numeric',month:'long',day:'numeric'});
+
+  // Snapshot the current 3D view
+  let snapshot = '';
+  try {
+    renderer.render(scene, camera); // ensure freshest frame
+    snapshot = renderer.domElement.toDataURL('image/png');
+  } catch(e) { snapshot = ''; }
+
+  const lat = gv('lat');
+  const latDir = lat >= 0 ? 'N' : 'S';
+  const az = isG ? gv('g-az') : gv('f-az');
+  const tilt = isG ? gv('g-tilt') : gv('f-tilt');
+
+  const fmtRow = (label, id, sub) => {
+    const m = document.getElementById(id+'-m')?.textContent ?? '—';
+    const ft = document.getElementById(id+'-ft')?.textContent ?? '—';
+    const inch = document.getElementById(id+'-in')?.textContent ?? '—';
+    const mm = document.getElementById(id+'-mm')?.textContent ?? '—';
+    return `<tr><td class="rl">${label}${sub?`<div class="sub">${sub}</div>`:''}</td>
+      <td>${m} m</td><td>${ft} ft</td><td>${inch} in</td><td>${mm} mm</td></tr>`;
+  };
+
+  const inputRows = isG ? `
+    <tr><td>Panels stacked per row</td><td colspan="3">${gv('g-stack')} panels</td></tr>
+    <tr><td>Rows per array</td><td colspan="3">${gv('g-rows')} rows</td></tr>
+    <tr><td>Front edge clearance</td><td colspan="3">${gv('g-h')} ${document.getElementById('g-h-unit').value}</td></tr>
+    <tr><td>Mid-clamp gap</td><td colspan="3">${gv('g-clamp')} ${document.getElementById('g-clamp-unit').value}</td></tr>
+    <tr><td>Panel azimuth</td><td colspan="3">${az}°</td></tr>
+    <tr><td>Panel tilt</td><td colspan="3">${tilt}°</td></tr>
+    <tr><td>Panel slant length</td><td colspan="3">${gv('g-len')} ${document.getElementById('g-len-unit').value}</td></tr>
+    <tr><td>Panel width</td><td colspan="3">${gv('g-pw')} ${document.getElementById('g-pw-unit').value}</td></tr>
+    <tr><td>Panels wide per row</td><td colspan="3">${gv('g-wide')} panels</td></tr>
+    <tr><td>Number of arrays</td><td colspan="3">${gv('g-arrays')} arrays</td></tr>
+    <tr><td>Gap between arrays</td><td colspan="3">${gv('g-agap')} ${document.getElementById('g-agap-unit').value}</td></tr>
+  ` : `
+    <tr><td>Panel azimuth</td><td colspan="3">${az}°</td></tr>
+    <tr><td>Panel tilt</td><td colspan="3">${tilt}°</td></tr>
+    <tr><td>Panel slant length</td><td colspan="3">${gv('f-len')} ${document.getElementById('f-len-unit').value}</td></tr>
+    <tr><td>Panel width</td><td colspan="3">${gv('f-pw')} ${document.getElementById('f-pw-unit').value}</td></tr>
+  `;
+
+  const resultRows =
+    fmtRow('Front to Front', 'sp', 'row-to-row within array') +
+    fmtRow('End to Front', 'l2', 'clear gap, back of row to front of next') +
+    fmtRow('Panel top height', 'ph', 'vertical rise of the rack') +
+    (isG ? fmtRow('Total ground depth', 'dep', 'north–south, front of row 1 to back of last row') : '') +
+    (isG ? fmtRow('Total ground width', 'wid', 'east–west, all arrays incl. gaps') : '') +
+    (isG ? fmtRow('Top of rack above ground', 'str', 'clearance + rack rise') : '');
+
+  const sunEl = document.getElementById('r-sun').textContent;
+  const gcrEl = document.getElementById('r-gcr').textContent;
+
+  const formulaHtml = document.getElementById('formula').innerHTML
+    .replace(/color:#[0-9a-fA-F]{6}/g,'')
+    .replace(/class="v"/g,'class="fv"')
+    .replace(/class="c"/g,'class="fc"');
+
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Solar Calculator Report — ${dateStr}</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: #16202f; margin: 0; padding: 0; font-size: 12.5px; line-height: 1.5; }
+  .rpt-header { display:flex; align-items:center; gap:12px; border-bottom: 3px solid #F5A623; padding-bottom: 14px; margin-bottom: 18px; }
+  .rpt-logo { width:34px; height:34px; background:linear-gradient(135deg,#FFC756,#F59E0B); border-radius:8px; flex-shrink:0; }
+  .rpt-header h1 { font-size: 19px; margin:0; color:#0c1424; }
+  .rpt-header .meta { margin-left:auto; text-align:right; font-size:11px; color:#5a6b85; }
+  h2.section { font-size: 13px; text-transform:uppercase; letter-spacing:.06em; color:#8a6a1a; border-bottom:1px solid #e2c98a; padding-bottom:5px; margin:22px 0 10px; }
+  .snap-wrap { text-align:center; margin: 6px 0 4px; page-break-inside: avoid; }
+  .snap-wrap img { max-width:100%; border-radius:8px; border:1px solid #ccd6e5; background:#0a1424; }
+  .snap-cap { text-align:center; font-size:10.5px; color:#7385a0; margin-top:5px; }
+  table { width:100%; border-collapse:collapse; margin-bottom:4px; }
+  td { padding:6px 8px; border-bottom:1px solid #eef1f6; vertical-align:top; }
+  td:first-child { font-weight:600; color:#25324a; width:40%; }
+  td.rl { font-weight:600; color:#25324a; }
+  .sub { font-weight:400; font-size:10px; color:#8a97ad; margin-top:1px; }
+  .resultTbl td:not(:first-child) { font-family: 'Consolas','Courier New',monospace; font-size:11.5px; color:#16202f; }
+  .badge-row { display:flex; gap:12px; margin: 6px 0 4px; }
+  .badge { flex:1; background:#f7f3e8; border:1px solid #e2c98a; border-radius:8px; padding:10px 14px; }
+  .badge .lab { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:#8a6a1a; margin-bottom:3px; }
+  .badge .val { font-size:18px; font-weight:700; color:#16202f; font-family:'Consolas',monospace; }
+  .formula-box { background:#f6f8fb; border:1px solid #dbe2ee; border-radius:8px; padding:12px 15px; font-family:'Consolas','Courier New',monospace; font-size:11.5px; line-height:1.9; color:#25324a; }
+  .formula-box .fv { color:#b8790f; font-weight:700; }
+  .formula-box .fc { color:#7385a0; }
+  .rpt-footer { margin-top:26px; padding-top:12px; border-top:1px solid #e2e6ee; font-size:10px; color:#94a1b5; display:flex; justify-content:space-between; }
+  .warn-box { background:#fdf0ee; border:1px solid #f3c6bc; border-radius:8px; padding:10px 14px; font-size:11.5px; color:#a13a2a; margin-bottom:14px; }
+  @media print { .no-print { display:none !important; } body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} }
+  .no-print { position:fixed; top:14px; right:14px; display:flex; gap:8px; z-index:99; }
+  .no-print button { padding:9px 18px; border-radius:7px; border:none; background:#F5A623; color:#1a1206; font-weight:700; font-size:13px; cursor:pointer; font-family: Arial, sans-serif; }
+  .no-print button.sec { background:#e5e9f0; color:#25324a; }
+</style></head>
+<body>
+
+<div class="no-print">
+  <button class="sec" onclick="window.close()">Close</button>
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<div class="rpt-header">
+  <div class="rpt-logo"></div>
+  <h1>Solar Calculator — Inter-Row Spacing Report</h1>
+  <div class="meta">${dateStr}<br>${isG ? 'Ground Mount' : 'Flat Roof'} · Winter Solstice Noon</div>
+</div>
+
+${p.alpha <= 0 ? `<div class="warn-box">⚠ Sun is below the horizon at this latitude on winter solstice noon. The spacing formula does not apply — results below are not meaningful. Consult extreme-latitude design guidance.</div>` : ''}
+
+<h2 class="section">Site &amp; Location</h2>
+<table>
+  <tr><td>Latitude</td><td colspan="3">${Math.abs(lat).toFixed(4)}° ${latDir}</td></tr>
+  <tr><td>System type</td><td colspan="3">${isG ? 'Ground Mount' : 'Flat Roof'}</td></tr>
+</table>
+
+<h2 class="section">Input Parameters</h2>
+<table>${inputRows}</table>
+
+<h2 class="section">Key Results</h2>
+<div class="badge-row">
+  <div class="badge"><div class="lab">Sun Elevation (Solar Noon)</div><div class="val">${sunEl}</div></div>
+  <div class="badge"><div class="lab">Ground Coverage Ratio</div><div class="val">${gcrEl}</div></div>
+</div>
+<table class="resultTbl">
+  <tr><td></td><td>Meters</td><td>Feet</td><td>Inches</td><td>Millimeters</td></tr>
+  ${resultRows}
+</table>
+
+<h2 class="section">Calculation — Winter Solstice Noon</h2>
+<div class="formula-box">${formulaHtml}</div>
+
+${snapshot ? `<h2 class="section">3D Visualization</h2>
+<div class="snap-wrap"><img src="${snapshot}"></div>
+<div class="snap-cap">Rendered array geometry with real shadow cast at winter solstice solar noon for the entered latitude and azimuth.</div>` : ''}
+
+<div class="rpt-footer">
+  <span>Generated by Solar Calculator</span>
+  <span>Formula assumes winter solstice noon (worst-case shading) · verify against local codes and manufacturer specs</span>
+</div>
+
+</body></html>`;
+
+  const w = window.open('', '_blank');
+  if (!w) { alert('Please allow pop-ups to generate the report.'); return; }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+// ═══════════ BOOT ═══════════
+window.addEventListener('load', () => { init3D(); initMap(); calc(); });
+</script>
+</body>
+</html>
